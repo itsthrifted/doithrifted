@@ -400,17 +400,17 @@ async function loadProducts() {
     .eq("status", "available")
     .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Products loading error:", error);
+if (error) {
+  console.error("Products loading error:", error);
 
-    document.getElementById("count").textContent =
-      "Unable to load products";
+  document.getElementById("count").textContent =
+    "Unable to load products";
 
-    grid.innerHTML =
-      "<p>Products could not be loaded. Please try again later.</p>";
+  grid.innerHTML =
+    "<p>Error: " + error.message + "</p>";
 
-    return;
-  }
+  return;
+}
 
   products = data || [];
 
