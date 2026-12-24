@@ -51,4 +51,19 @@ function confirmMine(){if(selected===null){document.getElementById("reminder").t
 function closeModal(){document.getElementById("modal").classList.remove("show")}
 renderCats();renderProducts();
 </script>
+<!-- Supabase connection -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co/rest/v1/";
+  const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  console.log("Supabase connected!");
+</script>
+  
 </body></html>
