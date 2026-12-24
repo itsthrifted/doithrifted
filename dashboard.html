@@ -461,8 +461,8 @@ $("productForm").addEventListener("submit", async event => {
     category: $("category").value,
     price: Number($("price").value),
     measurements: $("measurements").value.trim(),
-    condition_rating: condition === "" ? null : Number(condition),
-    color_rating: color === "" ? null : Number(color),
+    condition_rating: condition.trim() || null,
+color_rating: color.trim() || null,
     image_url: image || null,
     description: $("description").value.trim(),
     status: $("status").value
