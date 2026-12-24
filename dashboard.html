@@ -207,9 +207,78 @@ button:disabled {
   margin-bottom:12px;
 }
 
+/* BID MANAGEMENT */
+
+.bid-card {
+  background:#091a30;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:14px;
+  margin-top:12px;
+  overflow-wrap:anywhere;
+}
+
+.bid-card h3 {
+  margin:0 0 10px;
+}
+
+.bid-info {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+
+.bid-field {
+  font-size:13px;
+}
+
+.bid-field strong {
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:4px;
+  font-weight:normal;
+}
+
+.bid-status {
+  display:inline-block;
+  margin-top:12px;
+  padding:6px 9px;
+  border:1px solid var(--cyan);
+  border-radius:5px;
+  color:var(--cyan);
+  font-size:11px;
+  font-weight:bold;
+  text-transform:uppercase;
+}
+
+.bid-empty {
+  color:var(--muted);
+  padding:15px 0;
+  font-size:13px;
+}
+
+.bid-toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px;
+}
+
+.bid-toolbar select {
+  flex:1;
+  min-width:150px;
+  margin:0;
+}
+
+.bid-toolbar button {
+  white-space:nowrap;
+}
+
 @media(max-width:550px) {
   .formgrid { grid-template-columns:1fr; }
   .full { grid-column:auto; }
+  .bid-info { grid-template-columns:1fr; }
 }
 </style>
 </head>
@@ -380,6 +449,42 @@ button:disabled {
     <div id="productList">Loading products...</div>
   </div>
 
+  <!-- BID MANAGEMENT SECTION -->
+
+  <div class="panel" id="bidManagement">
+
+    <h2>BID MANAGEMENT</h2>
+
+    <p class="muted">
+      View customer bids, Instagram usernames, bid amounts,
+      and current bid statuses.
+    </p>
+
+    <div class="bid-toolbar">
+
+      <select id="bidFilter" aria-label="Filter bids">
+        <option value="all">All bids</option>
+        <option value="active">Active bids</option>
+        <option value="outbid">Outbid bids</option>
+        <option value="claimed">Claimed bids</option>
+        <option value="won">Won bids</option>
+        <option value="closed">Closed bids</option>
+      </select>
+
+      <button class="secondary" id="refreshBidsButton">
+        REFRESH BIDS
+      </button>
+
+    </div>
+
+    <p id="bidCount" class="muted"></p>
+
+    <div id="bidList" class="bid-empty">
+      Loading bids...
+    </div>
+
+  </div>
+
 </div>
 </main>
 
@@ -389,7 +494,7 @@ button:disabled {
 
 const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co";
 
-// KEEP YOUR EXISTING SUPABASE PUBLISHABLE KEY HERE.
+// Replace this placeholder locally with your existing publishable key.
 const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
 
 const supabaseClient = window.supabase.createClient(
@@ -400,6 +505,7 @@ const supabaseClient = window.supabase.createClient(
 const BUCKET = "product-images";
 
 let products = [];
+let bids = [];
 let editingId = null;
 let existingImages = [];
 let newFiles = [];
@@ -425,7 +531,32 @@ function safeImageUrl(value) {
   }
 }
 
+function formatPHP(value) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number)) return "Unavailable";
+
+  return "₱" + number.toLocaleString("en-PH", {
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
+}
+
+function formatDate(value) {
+  if (!value) return "Not available";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Not available";
+
+  return date.toLocaleString("en-PH", {
+    dateStyle:"medium",
+    timeStyle:"short"
+  });
+}
+
 // VERIFY ADMIN ACCESS
+
 async function checkAdmin() {
   try {
     const { data: sessionData, error: sessionError } =
@@ -453,6 +584,7 @@ async function checkAdmin() {
     $("dashboard").classList.remove("hidden");
 
     await loadProducts();
+    await loadBids();
 
   } catch (error) {
     $("loading").textContent =
@@ -461,6 +593,7 @@ async function checkAdmin() {
 }
 
 // LOAD ALL PRODUCTS
+
 async function loadProducts() {
   $("productList").textContent = "Loading products...";
 
@@ -480,6 +613,7 @@ async function loadProducts() {
 }
 
 // SHOW PRODUCTS
+
 function renderProducts() {
   if (!products.length) {
     $("productList").textContent =
@@ -494,13 +628,13 @@ function renderProducts() {
 
       <p class="muted">
         ${escapeHTML(p.category)}
-        · Starting price: ₱${escapeHTML(p.price)}
+        · Starting price: ${escapeHTML(formatPHP(p.price))}
       </p>
 
       <p class="muted">
-        STEAL: ₱${escapeHTML(p.steal_price ?? "Not set")}
-        · GRAB: ₱${escapeHTML(p.grab_price ?? "Not set")}
-        · CLAIM: ₱${escapeHTML(p.claim_price ?? "Not set")}
+        STEAL: ${escapeHTML(formatPHP(p.steal_price))}
+        · GRAB: ${escapeHTML(formatPHP(p.grab_price))}
+        · CLAIM: ${escapeHTML(formatPHP(p.claim_price))}
       </p>
 
       <p class="muted">
@@ -545,7 +679,112 @@ function renderProducts() {
   `).join("");
 }
 
+// LOAD BIDS
+
+async function loadBids() {
+  $("bidList").textContent = "Loading bids...";
+  $("bidCount").textContent = "";
+
+  const { data, error } = await supabaseClient
+    .from("bids")
+    .select("id, product_id, user_id, instagram_username, bid_type, bid_amount, status, created_at, products(name)")
+    .order("created_at", { ascending:false });
+
+  if (error) {
+    $("bidList").textContent =
+      "Could not load bids: " + error.message;
+
+    $("bidCount").textContent =
+      "Check your bids table permissions and administrator policy.";
+
+    return;
+  }
+
+  bids = data || [];
+  renderBids();
+}
+
+// DISPLAY BIDS
+
+function renderBids() {
+  const filter = $("bidFilter").value;
+
+  const filteredBids = filter === "all"
+    ? bids
+    : bids.filter(b => b.status === filter);
+
+  $("bidCount").textContent =
+    filteredBids.length + " bid(s) displayed · " +
+    bids.length + " total bid(s)";
+
+  if (!filteredBids.length) {
+    $("bidList").innerHTML =
+      '<div class="bid-empty">No bids found for this filter.</div>';
+    return;
+  }
+
+  $("bidList").innerHTML = filteredBids.map(b => {
+
+    const productName = b.products
+      ? b.products.name
+      : "Product unavailable";
+
+    return `
+      <div class="bid-card">
+
+        <h3>${escapeHTML(productName)}</h3>
+
+        <div class="bid-info">
+
+          <div class="bid-field">
+            <strong>INSTAGRAM USERNAME</strong>
+            ${escapeHTML(b.instagram_username)}
+          </div>
+
+          <div class="bid-field">
+            <strong>CUSTOMER ACCOUNT ID</strong>
+            ${escapeHTML(b.user_id)}
+          </div>
+
+          <div class="bid-field">
+            <strong>BID TYPE</strong>
+            ${escapeHTML(String(b.bid_type).toUpperCase())}
+          </div>
+
+          <div class="bid-field">
+            <strong>BID AMOUNT</strong>
+            ${escapeHTML(formatPHP(b.bid_amount))}
+          </div>
+
+          <div class="bid-field">
+            <strong>DATE SUBMITTED</strong>
+            ${escapeHTML(formatDate(b.created_at))}
+          </div>
+
+          <div class="bid-field">
+            <strong>BID RECORD ID</strong>
+            ${escapeHTML(b.id)}
+          </div>
+
+        </div>
+
+        <div class="bid-status">
+          ${escapeHTML(b.status)}
+        </div>
+
+      </div>
+    `;
+  }).join("");
+}
+
+// FILTER AND REFRESH BIDS
+
+$("bidFilter").addEventListener("change", renderBids);
+
+$("refreshBidsButton").addEventListener("click", loadBids);
+
 // PHOTO SELECTION
+
 $("photos").addEventListener("change", event => {
   const selected = Array.from(event.target.files || []);
 
@@ -570,6 +809,7 @@ $("photos").addEventListener("change", event => {
 });
 
 // DISPLAY PHOTO PREVIEWS
+
 function renderPhotoPreview() {
   const container = $("photoPreview");
   container.innerHTML = "";
@@ -623,6 +863,7 @@ function renderPhotoPreview() {
 }
 
 // UPLOAD NEW PHOTOS
+
 async function uploadPhotos(productId) {
   const uploadedUrls = [];
 
@@ -640,9 +881,9 @@ async function uploadPhotos(productId) {
     const { error } = await supabaseClient.storage
       .from(BUCKET)
       .upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type
+        cacheControl:"3600",
+        upsert:false,
+        contentType:file.type
       });
 
     if (error) throw error;
@@ -658,6 +899,7 @@ async function uploadPhotos(productId) {
 }
 
 // ADD OR UPDATE PRODUCT
+
 $("productForm").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -698,18 +940,18 @@ $("productForm").addEventListener("submit", async event => {
   const color = $("color").value;
 
   const product = {
-    name: $("name").value.trim(),
-    category: $("category").value,
-    price: price,
-    steal_price: stealPrice,
-    grab_price: grabPrice,
-    claim_price: claimPrice,
-    measurements: $("measurements").value.trim(),
-    condition_rating: condition.trim() || null,
-    color_rating: color.trim() || null,
-    image_url: image || null,
-    description: $("description").value.trim(),
-    status: $("status").value
+    name:$("name").value.trim(),
+    category:$("category").value,
+    price:price,
+    steal_price:stealPrice,
+    grab_price:grabPrice,
+    claim_price:claimPrice,
+    measurements:$("measurements").value.trim(),
+    condition_rating:condition.trim() || null,
+    color_rating:color.trim() || null,
+    image_url:image || null,
+    description:$("description").value.trim(),
+    status:$("status").value
   };
 
   try {
@@ -752,8 +994,8 @@ $("productForm").addEventListener("submit", async event => {
     const { error: imageError } = await supabaseClient
       .from("products")
       .update({
-        images: allImages,
-        image_url: finalImageUrl
+        images:allImages,
+        image_url:finalImageUrl
       })
       .eq("id", productId);
 
@@ -774,6 +1016,7 @@ $("productForm").addEventListener("submit", async event => {
 });
 
 // EDIT PRODUCT
+
 function editProduct(id) {
   const p = products.find(item => String(item.id) === String(id));
   if (!p) return;
@@ -809,6 +1052,7 @@ function editProduct(id) {
 }
 
 // CHANGE STATUS
+
 async function changeStatus(id, status) {
   const { error } = await supabaseClient
     .from("products")
@@ -825,6 +1069,7 @@ async function changeStatus(id, status) {
 }
 
 // DELETE PRODUCT
+
 async function deleteProduct(id) {
   const p = products.find(item => String(item.id) === String(id));
   if (!p) return;
@@ -842,9 +1087,11 @@ async function deleteProduct(id) {
   }
 
   await loadProducts();
+  await loadBids();
 }
 
 // RESET FORM
+
 function resetForm() {
   editingId = null;
   existingImages = [];
@@ -862,6 +1109,7 @@ function resetForm() {
 $("cancelButton").addEventListener("click", resetForm);
 
 // LOG OUT
+
 $("logoutButton").addEventListener("click", async () => {
   const { error } = await supabaseClient.auth.signOut();
 
@@ -879,3 +1127,4 @@ checkAdmin();
 
 </body>
 </html>
+ 
