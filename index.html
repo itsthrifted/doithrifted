@@ -133,6 +133,34 @@ document.getElementById("registerForm")
 
   // AUTOMATIC GUEST ACCOUNT
 async function createGuestAccount() {
+  const status = document.getElementById("guestStatus");
+
+  try {
+    status.textContent = "Checking guest session...";
+
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (sessionData.session) {
+      status.textContent = "Guest session active.";
+      return;
+    }
+
+    status.textContent = "Creating guest account...";
+
+    const { data, error } =
+      await supabaseClient.auth.signInAnonymously();
+
+    if (error) throw error;
+
+    status.textContent = "Guest account created successfully!";
+  } catch (err) {
+    status.textContent = "Guest setup failed: " + err.message;
+    console.error(err);
+  }
+}
   const { data: sessionData } =
     await supabaseClient.auth.getSession();
 
