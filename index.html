@@ -166,7 +166,13 @@ main {
   color:#83a6c4;
   font-size:12px;
   text-align:center;
-  padding:10px;
+  overflow:hidden;
+}
+
+.photo img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
 }
 
 .info { padding:12px; }
@@ -185,6 +191,7 @@ main {
   font-size:11px;
   color:var(--muted);
   margin:7px 0 12px;
+  line-height:1.6;
 }
 
 .product .btn {
@@ -241,24 +248,6 @@ footer {
   line-height:1.5;
 }
 
-.option {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  border:1px solid var(--line);
-  padding:12px;
-  border-radius:7px;
-  margin:8px 0;
-  cursor:pointer;
-}
-
-.option.selected {
-  border-color:var(--cyan);
-  background:#123653;
-}
-
-.option small { color:var(--muted); }
-
 .actions {
   display:flex;
   gap:8px;
@@ -272,6 +261,7 @@ footer {
     grid-template-columns:repeat(3,minmax(0,1fr));
     gap:18px;
   }
+
   .hero { padding-top:70px; }
   .photo { aspect-ratio:4/3; }
 }
@@ -293,13 +283,22 @@ footer {
 
 <section class="hero">
   <div class="eyebrow">CURATED SECONDHAND / STREETWEAR</div>
-  <h1>GOOD FINDS.<br>
+
+  <h1>
+    GOOD FINDS.<br>
     <span style="color:var(--cyan)">NO REPEATS.</span>
   </h1>
-  <p>Unique pieces, everyday streetwear, and finds worth keeping. Browse the latest available pieces from doithrifted.</p>
-  <button class="btn" onclick="document.querySelector('#shop').scrollIntoView({behavior:'smooth'})">
+
+  <p>
+    Unique pieces, everyday streetwear, and finds worth keeping.
+    Browse the latest available pieces from doithrifted.
+  </p>
+
+  <button class="btn"
+    onclick="document.querySelector('#shop').scrollIntoView({behavior:'smooth'})">
     SEE PRODUCTS ↓
   </button>
+
   <div class="quote">THE BEST FINDS ARE ALWAYS PRIVATE.</div>
 </section>
 
@@ -308,25 +307,30 @@ footer {
     <h2>Categories</h2>
     <small>Choose your section</small>
   </div>
+
   <div class="categories" id="cats"></div>
 </section>
 
 <section id="shop">
   <div class="sectionhead">
     <h2>Available finds</h2>
-    <small id="count">Demo products</small>
+    <small id="count">Loading products...</small>
   </div>
+
   <div class="grid" id="products"></div>
 </section>
 
 <section id="how" class="note">
   <strong>HOW CLAIMING WORKS</strong><br>
-  Choose a claim option and confirm MINE. This is currently a visual demo, not a real purchase system.
+  Browse available pieces and view their details.
+  The claim system is currently being developed.
 </section>
 
 <section class="note">
   <strong>ACCOUNT SECURITY</strong><br>
-  Your guest account is separate from Instagram. We will only request your Instagram username when you win. Never enter your Instagram password.
+  Your guest account is separate from Instagram.
+  We will only request your Instagram username when you win.
+  Never enter your Instagram password.
 </section>
 
 <p id="guestStatus">Connecting to your guest account...</p>
@@ -339,158 +343,173 @@ footer {
 
 <div class="modal" id="modal">
   <div class="dialog">
-    <h2>Choose your claim</h2>
-    <p id="modalProduct">Demo product</p>
+    <h2>Product details</h2>
+    <p id="modalProduct"></p>
     <div id="options"></div>
-    <p id="reminder">Choose an available option.</p>
+    <p id="reminder">
+      The claim system is not connected yet.
+    </p>
+
     <div class="actions">
-      <button class="btn secondary" onclick="closeModal()">CANCEL</button>
-      <button class="btn" onclick="confirmMine()">CONFIRM MINE</button>
+      <button class="btn secondary" onclick="closeModal()">
+        CLOSE
+      </button>
     </div>
   </div>
 </div>
-
-<script>
-const categories = [
-  "All","T-shirts","Sweaters","Long sleeves","Baggy pants","Jorts"
-];
-
-const products = [
-  {id:1,name:"Vintage Graphic Tee",category:"T-shirts",price:350,size:"M",condition:"Good",claims:[450,400,380,350]},
-  {id:2,name:"Classic Crewneck",category:"Sweaters",price:550,size:"L",condition:"Very good",claims:[700,650,600,550]},
-  {id:3,name:"Retro Long Sleeve",category:"Long sleeves",price:300,size:"M",condition:"Good",claims:[420,380,340,300]},
-  {id:4,name:"Relaxed Baggy Denim",category:"Baggy pants",price:650,size:"30",condition:"Very good",claims:[800,750,700,650]},
-  {id:5,name:"Everyday Jorts",category:"Jorts",price:400,size:"32",condition:"Good",claims:[520,480,440,400]},
-  {id:6,name:"Printed Street Tee",category:"T-shirts",price:320,size:"S",condition:"Good",claims:[450,400,360,320]}
-];
-
-let active = "All";
-let current = null;
-let selected = null;
-let claimed = {};
-
-const cats = document.getElementById("cats");
-const grid = document.getElementById("products");
-
-function renderCats() {
-  cats.innerHTML = categories.map(c =>
-    `<button class="cat ${active===c?'active':''}" onclick="setCat('${c}')">${c}</button>`
-  ).join("");
-}
-
-function setCat(c) {
-  active = c;
-  renderCats();
-  renderProducts();
-}
-
-function renderProducts() {
-  let list = products.filter(p =>
-    active==="All" || p.category===active
-  );
-
-  document.getElementById("count").textContent =
-    list.length + " demo items";
-
-  grid.innerHTML = list.map(p =>
-    `<article class="product">
-      <div class="photo">PHOTO PLACEHOLDER</div>
-      <div class="info">
-        <h3>${p.name}</h3>
-        <div class="price">₱${p.price}</div>
-        <div class="meta">Size ${p.size} · ${p.condition} · ${p.category}</div>
-        <button class="btn" onclick="openClaim(${p.id})">VIEW CLAIM OPTIONS</button>
-      </div>
-    </article>`
-  ).join("");
-}
-
-function openClaim(id) {
-  current = products.find(p => p.id===id);
-  selected = null;
-
-  document.getElementById("modalProduct").textContent =
-    current.name + " · base listing ₱" + current.price;
-
-  let labels = ["PAY","STEAL","GRAB","CLAIM"];
-
-  document.getElementById("options").innerHTML =
-    labels.map((l,i) => {
-      let key = id+"-"+i;
-      let used = !!claimed[key];
-
-      return `<div class="option"
-        ${used ? '' : 'onclick="selectOption('+i+')"'}
-        style="${used?'opacity:.45;cursor:not-allowed':''}">
-        <span><b>${l}</b> <small>${used?'· TAKEN':'· available'}</small></span>
-        <b>₱${current.claims[i]}</b>
-      </div>`;
-    }).join("");
-
-  document.getElementById("modal").classList.add("show");
-}
-
-function selectOption(i) {
-  selected = i;
-
-  [...document.querySelectorAll(".option")].forEach((el,j) =>
-    el.classList.toggle("selected",i===j)
-  );
-
-  document.getElementById("reminder").textContent =
-    "Selected "+["PAY","STEAL","GRAB","CLAIM"][i]+
-    " at ₱"+current.claims[i]+".";
-}
-
-function confirmMine() {
-  if (selected===null) {
-    document.getElementById("reminder").textContent =
-      "Please choose an available option first.";
-    return;
-  }
-
-  let key = current.id+"-"+selected;
-
-  if (claimed[key]) {
-    document.getElementById("reminder").textContent =
-      "That option has just been taken.";
-    return;
-  }
-
-  claimed[key] = true;
-  closeModal();
-  renderProducts();
-
-  alert("Demo only: this claim is stored only on this device.");
-}
-
-function closeModal() {
-  document.getElementById("modal").classList.remove("show");
-}
-
-renderCats();
-renderProducts();
-</script>
 
 <!-- Supabase library -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co";
-const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
+
+// SUPABASE CONNECTION
+const SUPABASE_URL = "YOUR_EXISTING_SUPABASE_URL";
+const SUPABASE_KEY = "YOUR_EXISTING_PUBLISHABLE_KEY";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
+// CATEGORIES
+const categories = [
+  "All",
+  "T-shirts",
+  "Sweaters",
+  "Long sleeves",
+  "Baggy pants",
+  "Jorts"
+];
+
+let products = [];
+let active = "All";
+let current = null;
+
+const cats = document.getElementById("cats");
+const grid = document.getElementById("products");
+
+// LOAD PRODUCTS FROM SUPABASE
+async function loadProducts() {
+  document.getElementById("count").textContent =
+    "Loading products...";
+
+  const { data, error } = await supabaseClient
+    .from("products")
+    .select("*")
+    .eq("status", "available")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Products loading error:", error);
+
+    document.getElementById("count").textContent =
+      "Unable to load products";
+
+    grid.innerHTML =
+      "<p>Products could not be loaded. Please try again later.</p>";
+
+    return;
+  }
+
+  products = data || [];
+
+  renderProducts();
+}
+
+// DISPLAY CATEGORIES
+function renderCats() {
+  cats.innerHTML = categories.map(c =>
+    `<button class="cat ${active === c ? 'active' : ''}"
+      onclick="setCat('${c}')">${c}</button>`
+  ).join("");
+}
+
+// CHANGE CATEGORY
+function setCat(c) {
+  active = c;
+  renderCats();
+  renderProducts();
+}
+
+// DISPLAY PRODUCTS
+function renderProducts() {
+  const list = products.filter(p =>
+    active === "All" || p.category === active
+  );
+
+  document.getElementById("count").textContent =
+    list.length + " available items";
+
+  if (list.length === 0) {
+    grid.innerHTML =
+      "<p>No available products in this category yet.</p>";
+    return;
+  }
+
+  grid.innerHTML = list.map(p =>
+    `<article class="product">
+
+      <div class="photo">
+        ${p.image_url
+          ? `<img src="${p.image_url}" alt="Product photo">`
+          : "PHOTO PLACEHOLDER"}
+      </div>
+
+      <div class="info">
+
+        <h3>${p.name}</h3>
+
+        <div class="price">₱${p.price}</div>
+
+        <div class="meta">
+          Measurements: ${p.measurements || "Not specified"}<br>
+          Condition: ${p.condition_rating ?? "Not rated"}/10<br>
+          Color rating: ${p.color_rating ?? "Not rated"}/10<br>
+          Category: ${p.category}
+        </div>
+
+        <button class="btn"
+          onclick="openClaim('${p.id}')">
+          VIEW PRODUCT
+        </button>
+
+      </div>
+    </article>`
+  ).join("");
+}
+
+// OPEN PRODUCT DETAILS
+function openClaim(id) {
+  current = products.find(p => String(p.id) === String(id));
+
+  if (!current) return;
+
+  document.getElementById("modalProduct").textContent =
+    current.name + " · ₱" + current.price;
+
+  document.getElementById("options").innerHTML =
+    `<p>${current.description || "No additional description."}</p>`;
+
+  document.getElementById("reminder").textContent =
+    "Real claiming is not available yet.";
+
+  document.getElementById("modal").classList.add("show");
+}
+
+// CLOSE MODAL
+function closeModal() {
+  document.getElementById("modal").classList.remove("show");
+}
+
+// GUEST ACCOUNT
 async function createGuestAccount() {
   const status = document.getElementById("guestStatus");
 
   try {
     status.textContent = "Checking guest session...";
 
-    const {data: sessionData, error: sessionError} =
+    const { data: sessionData, error: sessionError } =
       await supabaseClient.auth.getSession();
 
     if (sessionError) throw sessionError;
@@ -502,20 +521,27 @@ async function createGuestAccount() {
 
     status.textContent = "Creating guest account...";
 
-    const {error} =
+    const { error } =
       await supabaseClient.auth.signInAnonymously();
 
     if (error) throw error;
 
-    status.textContent = "Guest account created successfully!";
+    status.textContent =
+      "Guest account created successfully!";
 
   } catch (err) {
-    status.textContent = "Guest setup failed: " + err.message;
+    status.textContent =
+      "Guest setup failed: " + err.message;
+
     console.error("Guest setup error:", err);
   }
 }
 
+// START WEBSITE
+renderCats();
+loadProducts();
 createGuestAccount();
+
 </script>
 
 </body>
