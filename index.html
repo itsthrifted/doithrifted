@@ -128,6 +128,30 @@ document.getElementById("registerForm")
     message.textContent =
       "Registration successful! Check your email to confirm your account.";
   });
+
+  // AUTOMATIC GUEST ACCOUNT
+async function createGuestAccount() {
+  const { data: sessionData } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionData.session) {
+    console.log("Guest session already exists.");
+    return;
+  }
+
+  const { data, error } =
+    await supabaseClient.auth.signInAnonymously();
+
+  if (error) {
+    console.error("Guest account error:", error.message);
+    return;
+  }
+
+  console.log("Guest account created:", data.user.id);
+}
+
+createGuestAccount();
+  
 </script>
 </body>
 </html>
