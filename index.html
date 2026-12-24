@@ -27,6 +27,37 @@ footer{border-top:1px solid var(--line);padding:25px 18px;text-align:center;colo
 <section id="shop"><div class="sectionhead"><h2>Available finds</h2><small id="count">Demo products</small></div><div class="grid" id="products"></div></section>
 <section id="how" class="note"><strong>HOW CLAIMING WORKS</strong><br>This is a visual demo. In the finished store, customers will sign in, choose a claim option, review the price, and confirm MINE. Each option can only be claimed once. The highest-priced valid claim wins when the event closes. Winners have 3 days to pay; unpaid items return to Available and are announced on Instagram as back online.</section>
 <div class="note"><strong>ACCOUNT SECURITY</strong><br>A doithrifted password is separate from your Instagram password. We will only ask for your Instagram username, never your Instagram password.</div>
+<section id="account" class="note">
+  <h2>CREATE YOUR ACCOUNT</h2>
+  <p>Join the doithrifted. community.</p>
+
+  <form id="registerForm">
+    <input id="fullName" type="text"
+      placeholder="Full name" required>
+
+    <input id="email" type="email"
+      placeholder="Email address" required>
+
+    <input id="instagram" type="text"
+      placeholder="Instagram username" required>
+
+    <input id="password" type="password"
+      placeholder="Create doithrifted password"
+      minlength="8" required>
+
+    <p>
+      Your doithrifted password is NOT your
+      Instagram password. Never enter your
+      Instagram password here.
+    </p>
+
+    <button class="btn" type="submit">
+      CREATE ACCOUNT
+    </button>
+  </form>
+
+  <p id="registerMessage"></p>
+</section>
 </main>
 <footer>doithrifted. &nbsp; / &nbsp; THE BEST FINDS ARE ALWAYS PRIVATE.</footer>
 <div class="modal" id="modal"><div class="dialog"><h2>Choose your claim</h2><p id="modalProduct">Demo product</p><div id="options"></div><p id="reminder">Your selected option cannot be undone after confirmation.</p><div class="actions"><button class="btn secondary" onclick="closeModal()">CANCEL</button><button class="btn" onclick="confirmMine()">CONFIRM MINE</button></div></div></div>
@@ -55,7 +86,7 @@ renderCats();renderProducts();
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-  const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co/rest/v1/";
+  const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co";
   const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
 
   const supabaseClient = window.supabase.createClient(
