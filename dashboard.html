@@ -787,6 +787,36 @@ $("bidFilter").addEventListener("change", renderBids);
 
 $("refreshBidsButton").addEventListener("click", loadBids);
 
+$("deleteTestBidsButton").addEventListener("click", async () => {
+  const confirmed = confirm(
+    "Permanently delete all bids for TEST ITEM — DO NOT BUY? Other bids will not be affected."
+  );
+
+  if (!confirmed) return;
+
+  const button = $("deleteTestBidsButton");
+  button.disabled = true;
+  button.textContent = "DELETING...";
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "delete_test_item_bids"
+    );
+
+    if (error) throw error;
+
+    alert("Successfully deleted " + data + " test bid(s).");
+
+    await loadBids();
+
+  } catch (error) {
+    alert("Could not delete test bids: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "DELETE TEST BIDS";
+  }
+});
+
 // PHOTO SELECTION
 
 $("photos").addEventListener("change", event => {
