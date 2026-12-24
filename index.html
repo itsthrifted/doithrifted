@@ -464,8 +464,8 @@ function renderProducts() {
 
         <div class="meta">
           Measurements: ${p.measurements || "Not specified"}<br>
-          Condition: ${p.condition_rating ?? "Not rated"}/10<br>
-          Color rating: ${p.color_rating ?? "Not rated"}/10<br>
+          Condition: ${p.condition_rating || "Not rated"}<br>
+Color rating: ${p.color_rating || "Not rated"}<br>
           Category: ${p.category}
         </div>
 
