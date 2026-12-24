@@ -200,6 +200,13 @@ button:disabled {
   margin-top:5px;
 }
 
+.price-note {
+  color:var(--muted);
+  font-size:12px;
+  margin-top:-8px;
+  margin-bottom:12px;
+}
+
 @media(max-width:550px) {
   .formgrid { grid-template-columns:1fr; }
   .full { grid-column:auto; }
@@ -244,6 +251,7 @@ button:disabled {
           <label>Category</label>
           <select id="category" required>
             <option value="T-shirts">T-shirts</option>
+            <option value="Hoodies">Hoodies</option>
             <option value="Sweaters">Sweaters</option>
             <option value="Long sleeves">Long sleeves</option>
             <option value="Baggy pants">Baggy pants</option>
@@ -252,9 +260,39 @@ button:disabled {
         </div>
 
         <div>
-          <label>Price (PHP)</label>
+          <label>MINE price / Starting price (PHP)</label>
           <input id="price" type="number" min="0"
             step="0.01" required>
+        </div>
+
+        <div class="full">
+          <h2>Bidding prices</h2>
+          <p class="muted">
+            Set the price customers will pay for each bidding option.
+            Each price must be higher than the previous one.
+          </p>
+        </div>
+
+        <div>
+          <label>STEAL price (PHP)</label>
+          <input id="stealPrice" type="number"
+            min="0" step="0.01" required>
+        </div>
+
+        <div>
+          <label>GRAB price (PHP)</label>
+          <input id="grabPrice" type="number"
+            min="0" step="0.01" required>
+        </div>
+
+        <div class="full">
+          <label>CLAIM price (PHP)</label>
+          <input id="claimPrice" type="number"
+            min="0" step="0.01" required>
+        </div>
+
+        <div class="full price-note">
+          Price order: MINE → STEAL → GRAB → CLAIM.
         </div>
 
         <div>
@@ -456,7 +494,13 @@ function renderProducts() {
 
       <p class="muted">
         ${escapeHTML(p.category)}
-        · ₱${escapeHTML(p.price)}
+        · Starting price: ₱${escapeHTML(p.price)}
+      </p>
+
+      <p class="muted">
+        STEAL: ₱${escapeHTML(p.steal_price ?? "Not set")}
+        · GRAB: ₱${escapeHTML(p.grab_price ?? "Not set")}
+        · CLAIM: ₱${escapeHTML(p.claim_price ?? "Not set")}
       </p>
 
       <p class="muted">
@@ -521,9 +565,7 @@ $("photos").addEventListener("change", event => {
     newFiles.push(file);
   }
 
-  // Reset input so the same file can be selected again if needed.
   event.target.value = "";
-
   renderPhotoPreview();
 });
 
@@ -631,13 +673,37 @@ $("productForm").addEventListener("submit", async event => {
     return;
   }
 
+  const price = Number($("price").value);
+  const stealPrice = Number($("stealPrice").value);
+  const grabPrice = Number($("grabPrice").value);
+  const claimPrice = Number($("claimPrice").value);
+
+  if (
+    !Number.isFinite(price) ||
+    !Number.isFinite(stealPrice) ||
+    !Number.isFinite(grabPrice) ||
+    !Number.isFinite(claimPrice) ||
+    price < 0 ||
+    stealPrice <= price ||
+    grabPrice <= stealPrice ||
+    claimPrice <= grabPrice
+  ) {
+    $("message").textContent =
+      "Check your prices. STEAL must be higher than MINE, GRAB higher than STEAL, and CLAIM higher than GRAB.";
+    $("saveButton").disabled = false;
+    return;
+  }
+
   const condition = $("condition").value;
   const color = $("color").value;
 
   const product = {
     name: $("name").value.trim(),
     category: $("category").value,
-    price: Number($("price").value),
+    price: price,
+    steal_price: stealPrice,
+    grab_price: grabPrice,
+    claim_price: claimPrice,
     measurements: $("measurements").value.trim(),
     condition_rating: condition.trim() || null,
     color_rating: color.trim() || null,
@@ -718,6 +784,9 @@ function editProduct(id) {
   $("name").value = p.name || "";
   $("category").value = p.category || "T-shirts";
   $("price").value = p.price ?? "";
+  $("stealPrice").value = p.steal_price ?? "";
+  $("grabPrice").value = p.grab_price ?? "";
+  $("claimPrice").value = p.claim_price ?? "";
   $("measurements").value = p.measurements || "";
   $("condition").value = p.condition_rating ?? "";
   $("color").value = p.color_rating ?? "";
