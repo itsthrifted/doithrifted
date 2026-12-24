@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>doithrifted. | Dashboard</title>
+
+<style>
+:root {
+  --bg:#071326;
+  --panel:#0d203b;
+  --cyan:#62d8ff;
+  --muted:#9bb1c9;
+  --white:#f3f8ff;
+  --line:#1d4163;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--white);
+  font-family:Arial,Helvetica,sans-serif;
+}
+
+header {
+  padding:17px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+
+.logo {
+  font-size:23px;
+  font-weight:900;
+}
+
+.logo span { color:var(--cyan); }
+
+main {
+  max-width:1050px;
+  margin:auto;
+  padding:22px 16px 70px;
+}
+
+h1 { font-size:30px; }
+
+h2 { font-size:19px; }
+
+.muted {
+  color:var(--muted);
+  font-size:13px;
+}
+
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:17px;
+  margin-bottom:20px;
+}
+
+input, select, textarea {
+  width:100%;
+  padding:12px;
+  margin:7px 0 14px;
+  border-radius:5px;
+  border:1px solid var(--line);
+  background:var(--bg);
+  color:var(--white);
+  font:inherit;
+}
+
+textarea {
+  min-height:85px;
+  resize:vertical;
+}
+
+label {
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+}
+
+button {
+  padding:11px 15px;
+  border:0;
+  border-radius:5px;
+  background:var(--cyan);
+  color:#061426;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:disabled {
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.secondary {
+  background:transparent;
+  color:var(--cyan);
+  border:1px solid var(--cyan);
+}
+
+.danger {
+  background:#692b39;
+  color:white;
+}
+
+.formgrid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+.full { grid-column:1/-1; }
+
+.product {
+  border:1px solid var(--line);
+  background:#091a30;
+  border-radius:8px;
+  padding:14px;
+  margin-top:12px;
+}
+
+.product h3 { margin:0 0 8px; }
+
+.product-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:12px;
+}
+
+.product-actions select {
+  flex:1;
+  min-width:130px;
+  margin:0;
+}
+
+.product-actions button {
+  font-size:12px;
+}
+
+.status {
+  color:var(--cyan);
+  font-size:12px;
+  font-weight:bold;
+}
+
+#message {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  margin:12px 0;
+  font-size:13px;
+}
+
+.hidden { display:none; }
+
+@media(max-width:550px) {
+  .formgrid { grid-template-columns:1fr; }
+  .full { grid-column:auto; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">doithrifted<span>.</span></div>
+  <button class="secondary" id="logoutButton">
+    LOG OUT
+  </button>
+</header>
+
+<main>
+
+<div id="loading" class="panel">
+  Checking administrator access...
+</div>
+
+<div id="dashboard" class="hidden">
+
+  <h1>Dashboard</h1>
+  <p class="muted">
+    Manage your products and control what appears on your storefront.
+  </p>
+
+  <div class="panel">
+    <h2 id="formTitle">Add a product</h2>
+
+    <form id="productForm">
+
+      <div class="formgrid">
+
+        <div class="full">
+          <label>Product name</label>
+          <input id="name" required maxlength="100"
+            placeholder="Vintage Graphic Tee">
+        </div>
+
+        <div>
+          <label>Category</label>
+          <select id="category" required>
+            <option value="T-shirts">T-shirts</option>
+            <option value="Sweaters">Sweaters</option>
+            <option value="Long sleeves">Long sleeves</option>
+            <option value="Baggy pants">Baggy pants</option>
+            <option value="Jorts">Jorts</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Price (PHP)</label>
+          <input id="price" type="number" min="0"
+            step="0.01" required>
+        </div>
+
+        <div>
+          <label>Measurements</label>
+          <input id="measurements"
+            placeholder="Length 70 cm, Width 52 cm">
+        </div>
+
+        <div>
+          <label>Condition rating (0–10)</label>
+          <input id="condition" type="number"
+            min="0" max="10" step="0.1">
+        </div>
+
+        <div>
+          <label>Color rating (0–10)</label>
+          <input id="color" type="number"
+            min="0" max="10" step="0.1">
+        </div>
+
+        <div class="full">
+          <label>Product image URL</label>
+          <input id="image" type="url"
+            placeholder="https://...">
+        </div>
+
+        <div class="full">
+          <label>Description</label>
+          <textarea id="description"
+            placeholder="Describe your product..."></textarea>
+        </div>
+
+        <div class="full">
+          <label>Product status</label>
+          <select id="status">
+            <option value="hidden">Hidden — not published</option>
+            <option value="available">Available — published</option>
+            <option value="bidding">Bidding</option>
+            <option value="on_hold">On hold</option>
+            <option value="sold">Sold</option>
+          </select>
+        </div>
+
+      </div>
+
+      <button id="saveButton" type="submit">
+        SAVE PRODUCT
+      </button>
+
+      <button type="button" class="secondary"
+        id="cancelButton">
+        CANCEL EDIT
+      </button>
+
+    </form>
+
+    <div id="message" role="status"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Your products</h2>
+    <p class="muted">
+      Manage all listings, including hidden and sold items.
+    </p>
+
+    <div id="productList">
+      Loading products...
+    </div>
+  </div>
+
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+
+const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co";
+const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let products = [];
+let editingId = null;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+// VERIFY ADMIN ACCESS
+async function checkAdmin() {
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      window.location.href = "admin.html";
+      return;
+    }
+
+    const { data: isAdmin, error: adminError } =
+      await supabaseClient.rpc("is_admin");
+
+    if (adminError) throw adminError;
+
+    if (isAdmin !== true) {
+      await supabaseClient.auth.signOut();
+      window.location.href = "admin.html";
+      return;
+    }
+
+    $("loading").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+
+    await loadProducts();
+
+  } catch (error) {
+    $("loading").textContent =
+      "Access check failed: " + error.message;
+  }
+}
+
+// LOAD ALL PRODUCTS
+async function loadProducts() {
+  $("productList").textContent = "Loading products...";
+
+  const { data, error } = await supabaseClient
+    .from("products")
+    .select("*")
+    .order("created_at", { ascending:false });
+
+  if (error) {
+    $("productList").textContent =
+      "Could not load products: " + error.message;
+    return;
+  }
+
+  products = data || [];
+  renderProducts();
+}
+
+// SHOW PRODUCTS
+function renderProducts() {
+  if (!products.length) {
+    $("productList").textContent =
+      "You haven't added any products yet.";
+    return;
+  }
+
+  $("productList").innerHTML = products.map(p => `
+    <div class="product">
+
+      <h3>${escapeHTML(p.name)}</h3>
+
+      <p class="muted">
+        ${escapeHTML(p.category)}
+        · ₱${escapeHTML(p.price)}
+      </p>
+
+      <p class="muted">
+        Measurements: ${escapeHTML(p.measurements || "Not specified")}
+      </p>
+
+      <div class="status">
+        STATUS: ${escapeHTML(p.status)}
+      </div>
+
+      <div class="product-actions">
+
+        <select
+          aria-label="Change status for ${escapeHTML(p.name)}"
+          onchange="changeStatus('${p.id}', this.value)">
+
+          <option value="available" ${p.status === "available" ? "selected" : ""}>Available</option>
+          <option value="bidding" ${p.status === "bidding" ? "selected" : ""}>Bidding</option>
+          <option value="on_hold" ${p.status === "on_hold" ? "selected" : ""}>On hold</option>
+          <option value="sold" ${p.status === "sold" ? "selected" : ""}>Sold</option>
+          <option value="hidden" ${p.status === "hidden" ? "selected" : ""}>Hidden</option>
+
+        </select>
+
+        <button class="secondary"
+          onclick="editProduct('${p.id}')">
+          EDIT
+        </button>
+
+        <button class="danger"
+          onclick="deleteProduct('${p.id}')">
+          DELETE
+        </button>
+
+      </div>
+
+    </div>
+  `).join("");
+}
+
+// ADD OR UPDATE PRODUCT
+$("productForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  $("saveButton").disabled = true;
+  $("message").textContent = "Saving product...";
+
+  const image = $("image").value.trim();
+
+  if (image && !safeImageUrl(image)) {
+    $("message").textContent =
+      "Please use a valid HTTPS image URL.";
+    $("saveButton").disabled = false;
+    return;
+  }
+
+  const condition = $("condition").value;
+  const color = $("color").value;
+
+  const product = {
+    name: $("name").value.trim(),
+    category: $("category").value,
+    price: Number($("price").value),
+    measurements: $("measurements").value.trim(),
+    condition_rating: condition === "" ? null : Number(condition),
+    color_rating: color === "" ? null : Number(color),
+    image_url: image || null,
+    description: $("description").value.trim(),
+    status: $("status").value
+  };
+
+  try {
+    let result;
+
+    if (editingId) {
+      result = await supabaseClient
+        .from("products")
+        .update(product)
+        .eq("id", editingId);
+    } else {
+      result = await supabaseClient
+        .from("products")
+        .insert(product);
+    }
+
+    if (result.error) throw result.error;
+
+    $("message").textContent =
+      editingId ? "Product updated!" : "Product added!";
+
+    resetForm();
+    await loadProducts();
+
+  } catch (error) {
+    $("message").textContent = error.message;
+  } finally {
+    $("saveButton").disabled = false;
+  }
+});
+
+// EDIT PRODUCT
+function editProduct(id) {
+  const p = products.find(item => String(item.id) === String(id));
+  if (!p) return;
+
+  editingId = p.id;
+
+  $("formTitle").textContent = "Edit product";
+  $("name").value = p.name || "";
+  $("category").value = p.category || "T-shirts";
+  $("price").value = p.price ?? "";
+  $("measurements").value = p.measurements || "";
+  $("condition").value = p.condition_rating ?? "";
+  $("color").value = p.color_rating ?? "";
+  $("image").value = p.image_url || "";
+  $("description").value = p.description || "";
+  $("status").value = p.status || "hidden";
+
+  $("saveButton").textContent = "UPDATE PRODUCT";
+  $("message").textContent = "";
+
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+
+// CHANGE STATUS
+async function changeStatus(id, status) {
+  const { error } = await supabaseClient
+    .from("products")
+    .update({ status })
+    .eq("id", id);
+
+  if (error) {
+    alert("Could not update status: " + error.message);
+    await loadProducts();
+    return;
+  }
+
+  await loadProducts();
+}
+
+// DELETE PRODUCT
+async function deleteProduct(id) {
+  const p = products.find(item => String(item.id) === String(id));
+  if (!p) return;
+
+  if (!confirm("Permanently delete " + p.name + "?")) return;
+
+  const { error } = await supabaseClient
+    .from("products")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Delete failed: " + error.message);
+    return;
+  }
+
+  await loadProducts();
+}
+
+// RESET FORM
+function resetForm() {
+  editingId = null;
+  $("productForm").reset();
+  $("formTitle").textContent = "Add a product";
+  $("saveButton").textContent = "SAVE PRODUCT";
+}
+
+$("cancelButton").addEventListener("click", resetForm);
+
+// LOG OUT
+$("logoutButton").addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  window.location.href = "admin.html";
+});
+
+checkAdmin();
+
+</script>
+
+</body>
+</html>
+ 
