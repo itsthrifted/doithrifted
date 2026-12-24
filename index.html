@@ -102,6 +102,11 @@ main {
   color:var(--cyan);
 }
 
+.btn:disabled {
+  opacity:.45;
+  cursor:not-allowed;
+}
+
 .sectionhead {
   display:flex;
   justify-content:space-between;
@@ -328,11 +333,98 @@ footer {
   overflow-wrap:anywhere;
 }
 
+/* BIDDING */
+.bid-heading {
+  margin:20px 0 10px;
+  font-size:14px;
+  font-weight:bold;
+}
+
+.bid-buttons {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+}
+
+.bid-button {
+  border:1px solid var(--cyan);
+  background:#102b4b;
+  color:var(--white);
+  border-radius:7px;
+  padding:13px 8px;
+  cursor:pointer;
+  font-weight:bold;
+  line-height:1.5;
+}
+
+.bid-button span {
+  display:block;
+  color:var(--cyan);
+  font-size:13px;
+}
+
+.bid-button.claim {
+  background:var(--cyan);
+  color:#041426;
+}
+
+.bid-button.claim span {
+  color:#041426;
+}
+
+.bid-button:disabled {
+  opacity:.4;
+  cursor:not-allowed;
+}
+
+#bidStatus {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+  margin-top:12px;
+  min-height:18px;
+}
+
 #reminder {
   color:var(--muted);
   font-size:12px;
   line-height:1.5;
   margin-top:15px;
+}
+
+#usernameArea {
+  display:none;
+  margin-top:16px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:#071a30;
+}
+
+#usernameArea input {
+  width:100%;
+  padding:12px;
+  margin:10px 0;
+  border-radius:5px;
+  border:1px solid var(--line);
+  background:#0d203b;
+  color:white;
+  font-size:15px;
+}
+
+#usernameArea p {
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.5;
+}
+
+.username-actions {
+  display:flex;
+  gap:8px;
+}
+
+.username-actions button {
+  flex:1;
 }
 
 @media(min-width:700px) {
@@ -403,15 +495,16 @@ footer {
 </section>
 
 <section id="how" class="note">
-  <strong>HOW CLAIMING WORKS</strong><br>
-  Browse available pieces and view their details.
-  The claim system is currently being developed.
+  <strong>HOW IT WORKS</strong><br>
+  Browse available pieces and choose your preferred action.
+  MINE, STEAL, and GRAB are bids. CLAIM immediately reserves
+  the item at its listed claim price.
 </section>
 
 <section class="note">
   <strong>ACCOUNT SECURITY</strong><br>
   Your guest account is separate from Instagram.
-  We will only request your Instagram username when you participate.
+  We only request your Instagram username when you participate.
   Never enter your Instagram password.
 </section>
 
@@ -425,7 +518,7 @@ footer {
 
 <!-- PRODUCT POPUP -->
 <div class="modal" id="modal" onclick="modalBackgroundClick(event)">
-  <div class="dialog">
+  <div class="dialog" onclick="event.stopPropagation()">
 
     <div class="modal-top">
       <h2>Product details</h2>
@@ -447,8 +540,69 @@ footer {
       <div class="modal-details" id="modalDetails"></div>
     </div>
 
+    <div class="bid-heading">CHOOSE YOUR MOVE</div>
+
+    <div class="bid-buttons">
+      <button class="bid-button" id="mineButton"
+        onclick="chooseBid('mine')">
+        MINE
+        <span id="minePrice">₱0</span>
+      </button>
+
+      <button class="bid-button" id="stealButton"
+        onclick="chooseBid('steal')">
+        STEAL
+        <span id="stealPrice">₱0</span>
+      </button>
+
+      <button class="bid-button" id="grabButton"
+        onclick="chooseBid('grab')">
+        GRAB
+        <span id="grabPrice">₱0</span>
+      </button>
+
+      <button class="bid-button claim" id="claimButton"
+        onclick="chooseBid('claim')">
+        CLAIM
+        <span id="claimPrice">₱0</span>
+      </button>
+    </div>
+
+    <div id="usernameArea">
+      <strong id="usernameTitle">Confirm your action</strong>
+      <p id="usernameDescription">
+        Enter your Instagram username to continue.
+      </p>
+
+      <input
+        id="instagramUsername"
+        type="text"
+        maxlength="30"
+        placeholder="@yourusername"
+        autocomplete="off"
+      >
+
+      <p>
+        This is only your Instagram username, NOT your Instagram password.
+        Your website guest account is separate.
+      </p>
+
+      <div class="username-actions">
+        <button class="btn secondary" onclick="cancelBid()">
+          CANCEL
+        </button>
+
+        <button class="btn" id="confirmBidButton"
+          onclick="submitBid()">
+          CONFIRM
+        </button>
+      </div>
+    </div>
+
+    <p id="bidStatus" aria-live="polite"></p>
+
     <p id="reminder">
-      The claim system is not connected yet.
+      Choose an action above to continue.
     </p>
 
     <button class="btn secondary" style="width:100%"
@@ -460,11 +614,10 @@ footer {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-
 // SUPABASE CONNECTION
 const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co";
 
-// KEEP YOUR EXISTING SUPABASE PUBLISHABLE KEY HERE.
+// Put your existing Supabase publishable key here.
 const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
 
 const supabaseClient = window.supabase.createClient(
@@ -489,6 +642,8 @@ let current = null;
 let currentPhotos = [];
 let photoIndex = 0;
 let touchStartX = 0;
+let selectedBidType = null;
+let submittingBid = false;
 
 const cats = document.getElementById("cats");
 const grid = document.getElementById("products");
@@ -542,6 +697,453 @@ async function loadProducts() {
 
   if (error) {
     console.error("Products loading error:", error);
+    document.getElementById("count").textContent =
+      "Unable to load products";
+    grid.innerHTML =
+      "<p>Error loading products. Please try again later.</p>";
+    return;
+  }
+
+  products = data || [];
+  renderProducts();
+}
+
+// DISPLAY CATEGORIES
+function renderCats() {
+  cats.innerHTML = categories.map(c =>
+    `<button class="cat ${active === c ? 'active' : ''}"
+      onclick="setCat('${c}')">${c}</button>`
+  ).join("");
+}
+
+// CHANGE CATEGORY
+function setCat(c) {
+  active = c;
+  renderCats();
+  renderProducts();
+}
+
+// DISPLAY PRODUCTS
+function renderProducts() {
+  const list = products.filter(p =>
+    active === "All" || p.category === active
+  );
+
+  document.getElementById("count").textContent =
+    list.length + " available items";
+
+  if (list.length === 0) {
+    grid.innerHTML =
+      "<p>No available products in this category yet.</p>";
+    return;
+  }
+
+  grid.innerHTML = list.map(p => {
+    const photos = getProductPhotos(p);
+    const firstPhoto = photos[0];
+
+    return `
+      <article class="product">
+        <div class="photo">
+          ${firstPhoto
+            ? `<img src="${escapeHTML(firstPhoto)}" alt="Product photo">`
+            : "PHOTO PLACEHOLDER"}
+        </div>
+
+        <div class="info">
+          <h3>${escapeHTML(p.name)}</h3>
+          <div class="price">₱${escapeHTML(p.price)}</div>
+
+          <div class="meta">
+            Measurements: ${escapeHTML(p.measurements || "Not specified")}<br>
+            Condition: ${escapeHTML(p.condition_rating || "Not rated")}<br>
+            Color rating: ${escapeHTML(p.color_rating || "Not rated")}<br>
+            Category: ${escapeHTML(p.category)}
+          </div>
+
+          <button class="btn"
+            onclick="openClaim('${p.id}')">
+            VIEW PRODUCT
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+// FORMAT PRICES
+function formatPrice(value) {
+  const number = Number(value);
+
+  if (!Number.isFinite(number) || number <= 0) {
+    return "Unavailable";
+  }
+
+  return "₱" + number.toLocaleString("en-PH", {
+    maximumFractionDigits:2
+  });
+}
+
+// OPEN PRODUCT POPUP
+function openClaim(id) {
+  current = products.find(p => String(p.id) === String(id));
+
+  if (!current) return;
+
+  currentPhotos = getProductPhotos(current);
+  photoIndex = 0;
+
+  document.getElementById("modalName").textContent =
+    current.name || "Product";
+
+  document.getElementById("modalPrice").textContent =
+    "Starting price: " + formatPrice(current.price);
+
+  document.getElementById("modalDetails").textContent =
+    "Measurements: " + (current.measurements || "Not specified") +
+    "\nCondition: " + (current.condition_rating || "Not rated") +
+    "\nColor rating: " + (current.color_rating || "Not rated") +
+    "\nCategory: " + (current.category || "Not specified") +
+    "\n\n" + (current.description || "No additional description.");
+
+  document.getElementById("minePrice").textContent =
+    formatPrice(current.price);
+
+  document.getElementById("stealPrice").textContent =
+    formatPrice(current.steal_price);
+
+  document.getElementById("grabPrice").textContent =
+    formatPrice(current.grab_price);
+
+  document.getElementById("claimPrice").textContent =
+    formatPrice(current.claim_price);
+
+  document.getElementById("bidStatus").textContent = "";
+  document.getElementById("reminder").textContent =
+    "Choose an action above to continue.";
+
+  cancelBid();
+  updateBidButtons();
+  updateGallery();
+
+  document.getElementById("modal").classList.add("show");
+  document.body.classList.add("modal-open");
+}
+
+// ENABLE ONLY CONFIGURED PRICES
+function updateBidButtons() {
+  if (!current) return;
+
+  document.getElementById("mineButton").disabled =
+    !validPrice(current.price);
+
+  document.getElementById("stealButton").disabled =
+    !validPrice(current.steal_price);
+
+  document.getElementById("grabButton").disabled =
+    !validPrice(current.grab_price);
+
+  document.getElementById("claimButton").disabled =
+    !validPrice(current.claim_price);
+}
+
+function validPrice(value) {
+  return Number.isFinite(Number(value)) && Number(value) > 0;
+}
+
+// OPEN USERNAME FORM
+function chooseBid(type) {
+  if (!current || submittingBid) return;
+
+  const priceFields = {
+    mine: current.price,
+    steal: current.steal_price,
+    grab: current.grab_price,
+    claim: current.claim_price
+  };
+
+  if (!validPrice(priceFields[type])) {
+    document.getElementById("bidStatus").textContent =
+      "This action does not have a configured price.";
+    return;
+  }
+
+  selectedBidType = type;
+
+  const labels = {
+    mine:"MINE",
+    steal:"STEAL",
+    grab:"GRAB",
+    claim:"CLAIM"
+  };
+
+  document.getElementById("usernameTitle").textContent =
+    "Confirm " + labels[type];
+
+  document.getElementById("usernameDescription").textContent =
+    "You selected " + labels[type] + " for " +
+    formatPrice(priceFields[type]) + ".";
+
+  document.getElementById("usernameArea").style.display = "block";
+  document.getElementById("instagramUsername").value = "";
+  document.getElementById("bidStatus").textContent = "";
+
+  document.getElementById("reminder").textContent =
+    type === "claim"
+      ? "CLAIM immediately marks the item as sold. Confirm only if you intend to claim it."
+      : "Your bid will be submitted after you confirm.";
+
+  document.getElementById("instagramUsername").focus();
+}
+
+// CANCEL USERNAME FORM
+function cancelBid() {
+  selectedBidType = null;
+  document.getElementById("usernameArea").style.display = "none";
+  document.getElementById("instagramUsername").value = "";
+}
+
+// GET OR CREATE GUEST SESSION
+async function ensureGuestSession() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) throw error;
+
+  if (data.session) return data.session;
+
+  const { data: guestData, error: guestError } =
+    await supabaseClient.auth.signInAnonymously();
+
+  if (guestError) throw guestError;
+
+  if (!guestData.session) {
+    throw new Error("Unable to create your guest account. Please try again.");
+  }
+
+  return guestData.session;
+}
+
+// SUBMIT BID
+async function submitBid() {
+  if (!current || !selectedBidType || submittingBid) return;
+
+  const usernameInput =
+    document.getElementById("instagramUsername");
+
+  const username = usernameInput.value
+    .trim()
+    .replace(/^@/, "");
+
+  if (!/^[A-Za-z0-9._]{1,30}$/.test(username)) {
+    document.getElementById("bidStatus").textContent =
+      "Please enter a valid Instagram username.";
+    return;
+  }
+
+  const type = selectedBidType;
+  const productId = current.id;
+
+  if (type === "claim") {
+    const confirmed = window.confirm(
+      "Are you sure you want to CLAIM this item for " +
+      formatPrice(current.claim_price) + "?"
+    );
+
+    if (!confirmed) return;
+  }
+
+  submittingBid = true;
+
+  const confirmButton =
+    document.getElementById("confirmBidButton");
+
+  confirmButton.disabled = true;
+  confirmButton.textContent = "SUBMITTING...";
+
+  document.getElementById("bidStatus").textContent =
+    "Submitting your action...";
+
+  try {
+    await ensureGuestSession();
+
+    const { data, error } = await supabaseClient.rpc(
+      "submit_product_bid",
+      {
+        p_product_id: productId,
+        p_instagram_username: username,
+        p_bid_type: type
+      }
+    );
+
+    if (error) throw error;
+
+    if (!data || data.success !== true) {
+      throw new Error("The server did not confirm your action.");
+    }
+
+    const actionName = type.toUpperCase();
+
+    document.getElementById("bidStatus").textContent =
+      type === "claim"
+        ? "CLAIM successful! This item has been marked as sold."
+        : actionName + " successful! Your bid is now active.";
+
+    document.getElementById("reminder").textContent =
+      "Thank you for participating in doithrifted!";
+
+    cancelBid();
+
+    if (type === "claim") {
+      products = products.filter(
+        p => String(p.id) !== String(productId)
+      );
+      renderProducts();
+    }
+
+  } catch (err) {
+    console.error("Bid submission error:", err);
+
+    document.getElementById("bidStatus").textContent =
+      err.message || "Something went wrong. Please try again.";
+
+  } finally {
+    submittingBid = false;
+    confirmButton.disabled = false;
+    confirmButton.textContent = "CONFIRM";
+  }
+}
+
+// UPDATE GALLERY
+function updateGallery() {
+  const image = document.getElementById("galleryImage");
+  const counter = document.getElementById("photoCounter");
+  const previous = document.getElementById("prevPhoto");
+  const next = document.getElementById("nextPhoto");
+
+  if (!currentPhotos.length) {
+    image.style.display = "none";
+    counter.textContent = "No photos";
+    previous.style.display = "none";
+    next.style.display = "none";
+    return;
+  }
+
+  image.style.display = "block";
+  image.src = currentPhotos[photoIndex];
+  counter.textContent =
+    (photoIndex + 1) + "/" + currentPhotos.length;
+
+  const hasMultiple = currentPhotos.length > 1;
+  previous.style.display = hasMultiple ? "block" : "none";
+  next.style.display = hasMultiple ? "block" : "none";
+}
+
+// CHANGE PHOTO
+function changePhoto(direction) {
+  if (currentPhotos.length <= 1) return;
+
+  photoIndex =
+    (photoIndex + direction + currentPhotos.length) %
+    currentPhotos.length;
+
+  updateGallery();
+}
+
+// CLOSE POPUP
+function closeModal() {
+  if (submittingBid) return;
+
+  document.getElementById("modal").classList.remove("show");
+  document.body.classList.remove("modal-open");
+
+  current = null;
+  currentPhotos = [];
+  cancelBid();
+}
+
+// CLOSE WHEN BACKGROUND IS TAPPED
+function modalBackgroundClick(event) {
+  if (event.target.id === "modal") {
+    closeModal();
+  }
+}
+
+// KEYBOARD SUPPORT
+document.addEventListener("keydown", event => {
+  if (!document.getElementById("modal").classList.contains("show")) {
+    return;
+  }
+
+  if (event.key === "Escape") closeModal();
+  if (event.key === "ArrowLeft") changePhoto(-1);
+  if (event.key === "ArrowRight") changePhoto(1);
+});
+
+// MOBILE SWIPE SUPPORT
+const gallery = document.getElementById("gallery");
+
+gallery.addEventListener("touchstart", event => {
+  touchStartX = event.changedTouches[0].screenX;
+}, { passive:true });
+
+gallery.addEventListener("touchend", event => {
+  const touchEndX = event.changedTouches[0].screenX;
+  const difference = touchEndX - touchStartX;
+
+  if (Math.abs(difference) < 40) return;
+
+  if (difference < 0) {
+    changePhoto(1);
+  } else {
+    changePhoto(-1);
+  }
+}, { passive:true });
+
+// GUEST ACCOUNT
+async function createGuestAccount() {
+  const status = document.getElementById("guestStatus");
+
+  try {
+    status.textContent = "Checking guest session...";
+
+    const { data: sessionData, error: sessionError } =
+      await supabaseClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (sessionData.session) {
+      status.textContent = "Guest session active.";
+      return;
+    }
+
+    status.textContent = "Creating guest account...";
+
+    const { error } =
+      await supabaseClient.auth.signInAnonymously();
+
+    if (error) throw error;
+
+    status.textContent =
+      "Guest account created successfully!";
+
+  } catch (err) {
+    status.textContent =
+      "Guest setup failed: " + err.message;
+
+    console.error("Guest setup error:", err);
+  }
+}
+
+// START WEBSITE
+renderCats();
+loadProducts();
+createGuestAccount();
+
+</script>
+
+</body>
+</html>
+"Products loading error:", error);
     document.getElementById("count").textContent =
       "Unable to load products";
     grid.innerHTML =
