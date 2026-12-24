@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -24,6 +25,8 @@ body {
   font-family:Arial,Helvetica,sans-serif;
 }
 
+body.modal-open { overflow:hidden; }
+
 header {
   position:sticky;
   top:0;
@@ -36,11 +39,7 @@ header {
   align-items:center;
 }
 
-.logo {
-  font-weight:900;
-  font-size:25px;
-}
-
+.logo { font-weight:900; font-size:25px; }
 .logo span { color:var(--cyan); }
 
 nav {
@@ -50,10 +49,7 @@ nav {
   color:var(--muted);
 }
 
-nav a {
-  color:inherit;
-  text-decoration:none;
-}
+nav a { color:inherit; text-decoration:none; }
 
 main {
   max-width:1050px;
@@ -114,11 +110,7 @@ main {
   margin:22px 0 14px;
 }
 
-.sectionhead h2 {
-  font-size:23px;
-  margin:0;
-}
-
+.sectionhead h2 { font-size:23px; margin:0; }
 .sectionhead small { color:var(--muted); }
 
 .categories {
@@ -221,40 +213,132 @@ footer {
   font-size:11px;
 }
 
+/* PRODUCT POPUP */
 .modal {
   display:none;
   position:fixed;
   inset:0;
-  background:#020914d9;
-  z-index:10;
-  padding:18px;
+  background:#020914ed;
+  z-index:20;
+  padding:14px;
   align-items:center;
   justify-content:center;
+  overflow-y:auto;
 }
 
 .modal.show { display:flex; }
 
 .dialog {
-  width:min(100%,420px);
+  width:min(100%,480px);
+  max-height:94vh;
+  overflow-y:auto;
   background:#0c2039;
   border:1px solid var(--cyan);
   border-radius:10px;
-  padding:20px;
+  padding:16px;
 }
 
-.dialog p {
+.modal-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+}
+
+.modal-top h2 {
+  font-size:19px;
+  margin:0;
+}
+
+.close-button {
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--white);
+  border-radius:5px;
+  padding:8px 12px;
+  cursor:pointer;
+}
+
+.gallery {
+  position:relative;
+  width:100%;
+  aspect-ratio:4/5;
+  background:#071326;
+  border-radius:8px;
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  touch-action:pan-y;
+}
+
+.gallery img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+
+.gallery-placeholder {
   color:var(--muted);
   font-size:13px;
-  line-height:1.5;
 }
 
-.actions {
-  display:flex;
-  gap:8px;
+.gallery-arrow {
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  border:1px solid #62d8ff88;
+  background:#071326d9;
+  color:white;
+  width:40px;
+  height:45px;
+  border-radius:6px;
+  font-size:24px;
+  cursor:pointer;
+}
+
+.gallery-arrow.left { left:8px; }
+.gallery-arrow.right { right:8px; }
+
+.gallery-counter {
+  position:absolute;
+  bottom:9px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#071326d9;
+  color:white;
+  font-size:12px;
+  padding:6px 11px;
+  border-radius:20px;
+}
+
+.modal-info { padding-top:15px; }
+
+.modal-info h3 {
+  margin:0 0 7px;
+  font-size:21px;
+}
+
+.modal-price {
+  color:var(--cyan);
+  font-weight:900;
+  font-size:19px;
+}
+
+.modal-details {
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.7;
+  margin-top:12px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+#reminder {
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.5;
   margin-top:15px;
 }
-
-.actions button { flex:1; }
 
 @media(min-width:700px) {
   .grid {
@@ -264,6 +348,11 @@ footer {
 
   .hero { padding-top:70px; }
   .photo { aspect-ratio:4/3; }
+}
+
+@media(max-width:420px) {
+  nav { gap:9px; font-size:11px; }
+  .dialog { padding:12px; }
 }
 </style>
 </head>
@@ -307,7 +396,6 @@ footer {
     <h2>Categories</h2>
     <small>Choose your section</small>
   </div>
-
   <div class="categories" id="cats"></div>
 </section>
 
@@ -316,7 +404,6 @@ footer {
     <h2>Available finds</h2>
     <small id="count">Loading products...</small>
   </div>
-
   <div class="grid" id="products"></div>
 </section>
 
@@ -341,31 +428,49 @@ footer {
   doithrifted. / THE BEST FINDS ARE ALWAYS PRIVATE.
 </footer>
 
-<div class="modal" id="modal">
+<!-- PRODUCT POPUP -->
+<div class="modal" id="modal" onclick="modalBackgroundClick(event)">
   <div class="dialog">
-    <h2>Product details</h2>
-    <p id="modalProduct"></p>
-    <div id="options"></div>
+
+    <div class="modal-top">
+      <h2>Product details</h2>
+      <button class="close-button" onclick="closeModal()">✕</button>
+    </div>
+
+    <div class="gallery" id="gallery">
+      <img id="galleryImage" alt="Product photo">
+      <button class="gallery-arrow left" id="prevPhoto"
+        onclick="changePhoto(-1)" aria-label="Previous photo">‹</button>
+      <button class="gallery-arrow right" id="nextPhoto"
+        onclick="changePhoto(1)" aria-label="Next photo">›</button>
+      <div class="gallery-counter" id="photoCounter">0/0</div>
+    </div>
+
+    <div class="modal-info">
+      <h3 id="modalName"></h3>
+      <div class="modal-price" id="modalPrice"></div>
+      <div class="modal-details" id="modalDetails"></div>
+    </div>
+
     <p id="reminder">
       The claim system is not connected yet.
     </p>
 
-    <div class="actions">
-      <button class="btn secondary" onclick="closeModal()">
-        CLOSE
-      </button>
-    </div>
+    <button class="btn secondary" style="width:100%"
+      onclick="closeModal()">CLOSE</button>
+
   </div>
 </div>
 
-<!-- Supabase library -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 
 // SUPABASE CONNECTION
 const SUPABASE_URL = "https://atvsapiudxbvvrwpihac.supabase.co";
-const SUPABASE_KEY = "sb_publishable__P3lCidHCxXIjd9unX2I7A_y9vzgpIJ";
+
+// KEEP YOUR EXISTING SUPABASE PUBLISHABLE KEY HERE.
+const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
@@ -385,11 +490,50 @@ const categories = [
 let products = [];
 let active = "All";
 let current = null;
+let currentPhotos = [];
+let photoIndex = 0;
+let touchStartX = 0;
 
 const cats = document.getElementById("cats");
 const grid = document.getElementById("products");
 
-// LOAD PRODUCTS FROM SUPABASE
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+// GET PRODUCT PHOTOS
+function getProductPhotos(product) {
+  const photos = Array.isArray(product.images)
+    ? product.images
+    : [];
+
+  const validPhotos = photos
+    .map(safeImageUrl)
+    .filter(Boolean);
+
+  if (validPhotos.length) return validPhotos;
+
+  const oldPhoto = safeImageUrl(product.image_url);
+
+  return oldPhoto ? [oldPhoto] : [];
+}
+
+// LOAD PRODUCTS
 async function loadProducts() {
   document.getElementById("count").textContent =
     "Loading products...";
@@ -398,22 +542,18 @@ async function loadProducts() {
     .from("products")
     .select("*")
     .eq("status", "available")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending:false });
 
-if (error) {
-  console.error("Products loading error:", error);
-
-  document.getElementById("count").textContent =
-    "Unable to load products";
-
-  grid.innerHTML =
-    "<p>Error: " + error.message + "</p>";
-
-  return;
-}
+  if (error) {
+    console.error("Products loading error:", error);
+    document.getElementById("count").textContent =
+      "Unable to load products";
+    grid.innerHTML =
+      "<p>Error loading products. Please try again later.</p>";
+    return;
+  }
 
   products = data || [];
-
   renderProducts();
 }
 
@@ -447,60 +587,153 @@ function renderProducts() {
     return;
   }
 
-  grid.innerHTML = list.map(p =>
-    `<article class="product">
+  grid.innerHTML = list.map(p => {
+    const photos = getProductPhotos(p);
+    const firstPhoto = photos[0];
 
-      <div class="photo">
-        ${p.image_url
-          ? `<img src="${p.image_url}" alt="Product photo">`
-          : "PHOTO PLACEHOLDER"}
-      </div>
+    return `
+      <article class="product">
 
-      <div class="info">
-
-        <h3>${p.name}</h3>
-
-        <div class="price">₱${p.price}</div>
-
-        <div class="meta">
-          Measurements: ${p.measurements || "Not specified"}<br>
-          Condition: ${p.condition_rating || "Not rated"}<br>
-Color rating: ${p.color_rating || "Not rated"}<br>
-          Category: ${p.category}
+        <div class="photo">
+          ${firstPhoto
+            ? `<img src="${escapeHTML(firstPhoto)}" alt="Product photo">`
+            : "PHOTO PLACEHOLDER"}
         </div>
 
-        <button class="btn"
-          onclick="openClaim('${p.id}')">
-          VIEW PRODUCT
-        </button>
+        <div class="info">
+          <h3>${escapeHTML(p.name)}</h3>
 
-      </div>
-    </article>`
-  ).join("");
+          <div class="price">₱${escapeHTML(p.price)}</div>
+
+          <div class="meta">
+            Measurements: ${escapeHTML(p.measurements || "Not specified")}<br>
+            Condition: ${escapeHTML(p.condition_rating || "Not rated")}<br>
+            Color rating: ${escapeHTML(p.color_rating || "Not rated")}<br>
+            Category: ${escapeHTML(p.category)}
+          </div>
+
+          <button class="btn"
+            onclick="openClaim('${p.id}')">
+            VIEW PRODUCT
+          </button>
+
+        </div>
+      </article>
+    `;
+  }).join("");
 }
 
-// OPEN PRODUCT DETAILS
+// OPEN PRODUCT POPUP
 function openClaim(id) {
   current = products.find(p => String(p.id) === String(id));
 
   if (!current) return;
 
-  document.getElementById("modalProduct").textContent =
-    current.name + " · ₱" + current.price;
+  currentPhotos = getProductPhotos(current);
+  photoIndex = 0;
 
-  document.getElementById("options").innerHTML =
-    `<p>${current.description || "No additional description."}</p>`;
+  document.getElementById("modalName").textContent =
+    current.name || "Product";
+
+  document.getElementById("modalPrice").textContent =
+    "₱" + current.price;
+
+  document.getElementById("modalDetails").textContent =
+    "Measurements: " + (current.measurements || "Not specified") +
+    "\nCondition: " + (current.condition_rating || "Not rated") +
+    "\nColor rating: " + (current.color_rating || "Not rated") +
+    "\nCategory: " + (current.category || "Not specified") +
+    "\n\n" + (current.description || "No additional description.");
 
   document.getElementById("reminder").textContent =
     "Real claiming is not available yet.";
 
+  updateGallery();
+
   document.getElementById("modal").classList.add("show");
+  document.body.classList.add("modal-open");
 }
 
-// CLOSE MODAL
+// UPDATE GALLERY
+function updateGallery() {
+  const image = document.getElementById("galleryImage");
+  const counter = document.getElementById("photoCounter");
+  const previous = document.getElementById("prevPhoto");
+  const next = document.getElementById("nextPhoto");
+
+  if (!currentPhotos.length) {
+    image.style.display = "none";
+    counter.textContent = "No photos";
+    previous.style.display = "none";
+    next.style.display = "none";
+    return;
+  }
+
+  image.style.display = "block";
+  image.src = currentPhotos[photoIndex];
+  counter.textContent =
+    (photoIndex + 1) + "/" + currentPhotos.length;
+
+  const hasMultiple = currentPhotos.length > 1;
+  previous.style.display = hasMultiple ? "block" : "none";
+  next.style.display = hasMultiple ? "block" : "none";
+}
+
+// CHANGE PHOTO
+function changePhoto(direction) {
+  if (currentPhotos.length <= 1) return;
+
+  photoIndex =
+    (photoIndex + direction + currentPhotos.length) %
+    currentPhotos.length;
+
+  updateGallery();
+}
+
+// CLOSE POPUP
 function closeModal() {
   document.getElementById("modal").classList.remove("show");
+  document.body.classList.remove("modal-open");
+  current = null;
 }
+
+// CLOSE WHEN BACKGROUND IS TAPPED
+function modalBackgroundClick(event) {
+  if (event.target.id === "modal") {
+    closeModal();
+  }
+}
+
+// KEYBOARD SUPPORT
+document.addEventListener("keydown", event => {
+  if (!document.getElementById("modal").classList.contains("show")) {
+    return;
+  }
+
+  if (event.key === "Escape") closeModal();
+  if (event.key === "ArrowLeft") changePhoto(-1);
+  if (event.key === "ArrowRight") changePhoto(1);
+});
+
+// MOBILE SWIPE SUPPORT
+const gallery = document.getElementById("gallery");
+
+gallery.addEventListener("touchstart", event => {
+  touchStartX = event.changedTouches[0].screenX;
+}, { passive:true });
+
+gallery.addEventListener("touchend", event => {
+  const touchEndX = event.changedTouches[0].screenX;
+  const difference = touchEndX - touchStartX;
+
+  if (Math.abs(difference) < 40) return;
+
+  if (difference < 0) {
+    changePhoto(1);
+  } else {
+    changePhoto(-1);
+  }
+}, { passive:true });
 
 // GUEST ACCOUNT
 async function createGuestAccount() {
@@ -534,6 +767,19 @@ async function createGuestAccount() {
       "Guest setup failed: " + err.message;
 
     console.error("Guest setup error:", err);
+  }
+}
+
+// START WEBSITE
+renderCats();
+loadProducts();
+createGuestAccount();
+
+</script>
+
+</body>
+</html>
+tup error:", err);
   }
 }
 
