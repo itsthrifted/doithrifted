@@ -94,7 +94,40 @@ renderCats();renderProducts();
     SUPABASE_KEY
   );
 
-  console.log("Supabase connected!");
+console.log("Supabase connected!");
+
+document.getElementById("registerForm")
+  .addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const fullName = document.getElementById("fullName").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const instagram = document.getElementById("instagram").value.trim().replace(/^@/, "");
+    const password = document.getElementById("password").value;
+
+    const message = document.getElementById("registerMessage");
+
+    message.textContent = "Creating account...";
+
+    const { data, error } = await supabaseClient.auth.signUp({
+      email: email,
+      password: password,
+      options: {
+        data: {
+          full_name: fullName,
+          instagram_username: instagram
+        }
+      }
+    });
+
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    message.textContent =
+      "Registration successful! Check your email to confirm your account.";
+  });
 </script>
-  
-</body></html>
+</body>
+</html>
