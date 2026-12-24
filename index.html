@@ -414,11 +414,7 @@ if (error) {
 
   products = data || [];
 
-  alert(JSON.stringify(products.map(p => ({
-  name: p.name,
-  condition: p.condition_rating,
-  color: p.color_rating
-}))));
+  alert(JSON.stringify(products[0], null, 2));
 
   console.log(data);
 
