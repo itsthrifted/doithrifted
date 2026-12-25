@@ -483,6 +483,10 @@ button:disabled {
   DELETE WON BIDS
 </button>
 
+      <button class="danger" id="deleteClaimedBidsButton">
+  DELETE CLAIMED BIDS
+      </button>
+
 <button class="danger" id="deleteTestBidsButton">
   DELETE TEST BIDS
 </button>
@@ -495,20 +499,30 @@ button:disabled {
       Loading bids...
     </div>
 
-  </div>
+      </div>
 
   <div class="panel" id="winnerHistory">
-  <h2>WINNER HISTORY</h2>
-  <p class="muted">
-    Records of customers selected as winners.
-  </p>
-  <div id="winnerList" class="bid-empty">
-    Loading winner history...
+    <h2>WINNER HISTORY</h2>
+    <p class="muted">
+      Records of customers selected as winners.
+    </p>
+    <div id="winnerList" class="bid-empty">
+      Loading winner history...
+    </div>
   </div>
+
+  <div class="panel" id="claimedHistory">
+    <h2>CLAIMED HISTORY</h2>
+    <p class="muted">
+      Records of customers who secured products through CLAIM.
+    </p>
+    <div id="claimedList" class="bid-empty">
+      Loading claimed history...
+    </div>
   </div>
 
 </div>
-</main>
+</main> 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -725,6 +739,7 @@ async function loadBids() {
   bids = data || [];
   renderBids();
   renderWinnerHistory();
+  renderClaimedHistory();
 }
 
 // SELECT WINNER
@@ -884,6 +899,52 @@ function renderWinnerHistory() {
     `;
   }).join("");
 }
+
+  function renderClaimedHistory() {
+  const claimed = bids.filter(b => b.status === "claimed");
+
+  if (!claimed.length) {
+    $("claimedList").innerHTML =
+      '<div class="bid-empty">No claimed products recorded yet.</div>';
+    return;
+  }
+
+  $("claimedList").innerHTML = claimed.map(b => {
+    const productName = b.products
+      ? b.products.name
+      : "Product unavailable";
+
+    return `
+      <div class="bid-card">
+        <h3>${escapeHTML(productName)}</h3>
+
+        <div class="bid-info">
+          <div class="bid-field">
+            <strong>INSTAGRAM USERNAME</strong>
+            ${escapeHTML(b.instagram_username)}
+          </div>
+
+          <div class="bid-field">
+            <strong>CLAIMED AMOUNT</strong>
+            ${escapeHTML(formatPHP(b.bid_amount))}
+          </div>
+
+          <div class="bid-field">
+            <strong>BID TYPE</strong>
+            CLAIM
+          </div>
+
+          <div class="bid-field">
+            <strong>DATE CLAIMED</strong>
+            ${escapeHTML(formatDate(b.created_at))}
+          </div>
+        </div>
+
+        <div class="bid-status">CLAIMED</div>
+      </div>
+    `;
+  }).join("");
+  }
   
 // FILTER AND REFRESH BIDS
 
@@ -987,6 +1048,31 @@ $("deleteTestBidsButton").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
     button.textContent = "DELETE TEST BIDS";
+  }
+});
+
+  // DELETE CLAIMED BIDS
+
+$("deleteClaimedBidsButton").addEventListener("click", async () => {
+  const confirmed = confirm(
+    "Delete ALL claimed bids from every product? This cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "admin_delete_bids_by_status",
+      { p_status: "claimed" }
+    );
+
+    if (error) throw error;
+
+    alert("Deleted " + data + " claimed bid(s).");
+    await loadBids();
+
+  } catch (error) {
+    alert("Could not delete claimed bids: " + error.message);
   }
 });
 
