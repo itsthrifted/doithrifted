@@ -966,23 +966,24 @@ async function submitBid() {
   try {
     await ensureGuestSession();
 
-        const { data, error } = await supabaseClient.rpc(
-  "submit_product_bid",
-  {
-    p_product_id: productId,
-    p_instagram_username: username,
-    p_bid_type: type
-  }
-);
+    const { data, error } = await supabaseClient.rpc(
+      "submit_product_bid",
+      {
+        p_product_id: productId,
+        p_instagram_username: username,
+        p_bid_type: type
+      }
+    );
 
-if (error) throw error;
+    if (error) throw error;
 
-if (!data || data.success !== true) {
-  throw new Error("The server did not confirm your action.");
-          }
+    if (!data || data.success !== true) {
+      throw new Error(
+        "The server did not confirm your action."
+      );
+    }
 
     const actionName = type.toUpperCase();
-        }
 
     document.getElementById("bidStatus").textContent =
       type === "claim"
@@ -1013,7 +1014,7 @@ if (!data || data.success !== true) {
     confirmButton.textContent = "CONFIRM";
   }
 }
-
+  
 // UPDATE GALLERY
 function updateGallery() {
   const image = document.getElementById("galleryImage");
