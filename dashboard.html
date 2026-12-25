@@ -704,6 +704,33 @@ async function loadBids() {
     return;
   }
 
+  async function selectWinner(bidId) {
+  const confirmed = confirm(
+    "Select this bid as the winner? Other active bids for this item will become outbid, and the item will be marked as sold."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "admin_select_bid_winner",
+      { p_bid_id: bidId }
+    );
+
+    if (error) throw error;
+
+    if (!data || data.success !== true) {
+      throw new Error("The server did not confirm the winner.");
+    }
+
+    alert("Winner selected successfully!");
+    await loadBids();
+
+  } catch (error) {
+    alert("Could not select winner: " + error.message);
+   }
+  }
+
   bids = data || [];
   renderBids();
 }
