@@ -704,7 +704,13 @@ async function loadBids() {
     return;
   }
 
-  async function selectWinner(bidId) {
+  bids = data || [];
+  renderBids();
+}
+
+// SELECT WINNER
+
+async function selectWinner(bidId) {
   const confirmed = confirm(
     "Select this bid as the winner? Other active bids for this item will become outbid, and the item will be marked as sold."
   );
@@ -728,13 +734,9 @@ async function loadBids() {
 
   } catch (error) {
     alert("Could not select winner: " + error.message);
-   }
   }
-
-  bids = data || [];
-  renderBids();
-}
-
+} 
+  
 // DISPLAY BIDS
 
 function renderBids() {
