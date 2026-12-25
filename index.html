@@ -966,22 +966,31 @@ async function submitBid() {
   try {
     await ensureGuestSession();
 
-    const { data, error } = await supabaseClient.rpc(
-      "submit_product_bid",
-      {
-        p_product_id: productId,
-        p_instagram_username: username,
-        p_bid_type: type
-      }
-    );
+        const { data, error } =
+      await supabaseClient.functions.invoke(
+        "doithrifted-notifications",
+        {
+          body: {
+            product_id: productId,
+            instagram_username: username,
+            bid_type: type
+          }
+        }
+      );
 
     if (error) throw error;
 
     if (!data || data.success !== true) {
-      throw new Error("The server did not confirm your action.");
+      throw new Error(
+        data?.error || "The server did not confirm your action."
+      );
     }
 
     const actionName = type.toUpperCase();
+
+        if (data.email_sent === false) {
+      console.warn("Bid succeeded, but admin email was not sent.");
+        }
 
     document.getElementById("bidStatus").textContent =
       type === "claim"
