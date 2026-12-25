@@ -546,6 +546,17 @@ let editingId = null;
 let existingImages = [];
 let newFiles = [];
 
+  const photosInput = document.getElementById("photos");
+
+photosInput.addEventListener("change", event => {
+  const selectedFiles = Array.from(event.target.files);
+
+  newFiles = [...newFiles, ...selectedFiles];
+
+  renderPhotoPreview();
+  event.target.value = "";
+});
+
 const $ = id => document.getElementById(id);
 
 function escapeHTML(value) {
