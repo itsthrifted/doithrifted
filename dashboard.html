@@ -827,9 +827,53 @@ $("bidFilter").addEventListener("change", renderBids);
 $("refreshBidsButton").addEventListener("click", loadBids);
 
 $("deleteTestBidsButton").addEventListener("click", async () => {
-  const confirmed = confirm(
-    "Permanently delete all bids for TEST ITEM — DO NOT BUY? Other bids will not be affected."
+  const testProducts = products.filter(
+    p => p.name && p.name.toUpperCase().startsWith("TEST")
   );
+
+  if (!testProducts.length) {
+    alert("No test products found.");
+    return;
+  }
+
+  const names = testProducts.map(p => p.name).join(", ");
+
+  const confirmed = confirm(
+    "Delete all bids belonging to these test products?\n\n" +
+    names
+  );
+
+  if (!confirmed) return;
+
+  const button = $("deleteTestBidsButton");
+  button.disabled = true;
+  button.textContent = "DELETING...";
+
+  try {
+    let totalDeleted = 0;
+
+    for (const product of testProducts) {
+      const { data, error } = await supabaseClient.rpc(
+        "delete_test_item_bids",
+        { p_product_id: product.id }
+      );
+
+      if (error) throw error;
+
+      totalDeleted += Number(data || 0);
+    }
+
+    alert("Successfully deleted " + totalDeleted + " test bid(s).");
+
+    await loadBids();
+
+  } catch (error) {
+    alert("Could not delete test bids: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "DELETE TEST BIDS";
+  }
+});
 
   if (!confirmed) return;
 
