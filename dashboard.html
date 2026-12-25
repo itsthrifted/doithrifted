@@ -772,9 +772,17 @@ function renderBids() {
 
         </div>
 
-        <div class="bid-status">
-          ${escapeHTML(b.status)}
-        </div>
+<div class="bid-status">
+  ${escapeHTML(b.status)}
+</div>
+
+${b.status === "active" ? `
+  <div style="margin-top:12px">
+    <button onclick="selectWinner('${b.id}')">
+      MARK AS WINNER
+    </button>
+  </div>
+` : ""}
 
       </div>
     `;
