@@ -834,6 +834,56 @@ $("bidFilter").addEventListener("change", renderBids);
 
 $("refreshBidsButton").addEventListener("click", loadBids);
 
+// DELETE OUTBID BIDS
+
+$("deleteOutbidBidsButton").addEventListener("click", async () => {
+  const confirmed = confirm(
+    "Delete ALL outbid bids from every product? This cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "admin_delete_bids_by_status",
+      { p_status: "outbid" }
+    );
+
+    if (error) throw error;
+
+    alert("Deleted " + data + " outbid bid(s).");
+    await loadBids();
+
+  } catch (error) {
+    alert("Could not delete outbid bids: " + error.message);
+  }
+});
+
+// DELETE WON BIDS
+
+$("deleteWonBidsButton").addEventListener("click", async () => {
+  const confirmed = confirm(
+    "Delete ALL won bids from every product? This cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await supabaseClient.rpc(
+      "admin_delete_bids_by_status",
+      { p_status: "won" }
+    );
+
+    if (error) throw error;
+
+    alert("Deleted " + data + " won bid(s).");
+    await loadBids();
+
+  } catch (error) {
+    alert("Could not delete won bids: " + error.message);
+  }
+});
+  
 $("deleteTestBidsButton").addEventListener("click", async () => {
   const testProducts = products.filter(
     p => p.name && p.name.toUpperCase().startsWith("TEST")
